@@ -2,6 +2,7 @@ import { BANK, BUSINESS, DELIVERY_TIMES, PRODUCTION_TIME } from "@/lib/business"
 import { SITE_URL } from "@/lib/site";
 import { esc, layout, sendEmail } from "./email";
 import { hasService, sbService } from "./sb";
+import { sendTelegram, tgEsc } from "./telegram";
 
 type Item = {
   product_name_snapshot: string;
@@ -80,6 +81,43 @@ export async function notifyOrderCreated(orderId: string): Promise<"sent" | "ski
   const sid = shortId(o.id);
   const link = `${SITE_URL}/paraggelia/${o.id}`;
   const a = o.shipping_address || {};
+
+  // Ειδοποίηση Telegram στον ιδιοκτήτη — ποτέ δεν μπλοκάρει τα emails.
+  try {
+    const pay =
+      o.payment_provider === "stripe"
+        ? "💳 Κάρτα — ΠΛΗΡΩΜΕΝΗ ✅"
+        : o.payment_provider === "iris"
+          ? "📱 IRIS — αναμένεται πληρωμή ⏳"
+          : "🏦 Τραπεζική κατάθεση — αναμένεται ⏳";
+    const lines = o.order_items.map((i) => {
+      const fields = (i.custom_design?.fields || [])
+        .map((x) => `   • ${tgEsc(x.label)}: ${tgEsc(x.value)}`)
+        .join("\n");
+      const nPhotos = i.custom_design?.photos?.length ?? 0;
+      return `▫️ ${i.quantity} × ${tgEsc(i.product_name_snapshot)} — ${money(i.line_total)}${fields ? `\n${fields}` : ""}${nPhotos ? `\n   📷 ${nPhotos} φωτογραφία/ες` : ""}`;
+    });
+    await sendTelegram(
+      [
+        `🛒 <b>Νέα παραγγελία #${sid}</b> — e-charaxis`,
+        `💰 <b>${money(o.total)}</b> · ${pay}`,
+        "",
+        `👤 ${tgEsc(o.customer_name)}`,
+        o.customer_phone ? `📞 ${tgEsc(o.customer_phone)}` : null,
+        `✉️ ${tgEsc(o.customer_email)}`,
+        `🚚 ${tgEsc(METHOD[o.shipping_method] ?? o.shipping_method)} — ${tgEsc(a.address)}, ${tgEsc(a.city)} ${tgEsc(a.postcode)}`,
+        "",
+        ...lines,
+        Number(o.discount_amount) > 0 ? `\n🏷 Έκπτωση: −${money(o.discount_amount)}` : null,
+        `📦 Μεταφορικά: ${money(o.shipping_cost)}`,
+        o.notes ? `\n📝 ${tgEsc(o.notes)}` : null,
+        "",
+        `<a href="${SITE_URL}/admin">Άνοιγμα διαχείρισης</a>`,
+      ]
+        .filter((l) => l !== null)
+        .join("\n")
+    );
+  } catch {}
 
   const bankBlock =
     o.payment_provider === "iris"
