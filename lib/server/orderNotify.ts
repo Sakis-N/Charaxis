@@ -63,11 +63,11 @@ ${Number(o.discount_amount) > 0 ? `<tr><td style="padding:6px 0;color:#8A7A62">�
 }
 
 // Καλείται μία φορά ανά παραγγελία (notified_at). Για κάρτα στέλνεται μόνο αφού πληρωθεί.
-export async function notifyOrderCreated(orderId: string): Promise<"sent" | "skipped"> {
-  if (!hasService) return "skipped";
+export async function notifyOrderCreated(orderId: string): Promise<{ result: "sent" | "skipped"; telegram?: string }> {
+  if (!hasService) return { result: "skipped" };
   const pre = await loadOrder(orderId);
-  if (!pre) return "skipped";
-  if (pre.payment_provider === "stripe" && pre.payment_status !== "paid") return "skipped";
+  if (!pre) return { result: "skipped" };
+  if (pre.payment_provider === "stripe" && pre.payment_status !== "paid") return { result: "skipped" };
 
   // Ατομικό "claim" ώστε να μη σταλεί δύο φορές.
   const claim = await sbService(`orders?id=eq.${orderId}&notified_at=is.null`, {
@@ -76,13 +76,14 @@ export async function notifyOrderCreated(orderId: string): Promise<"sent" | "ski
     body: JSON.stringify({ notified_at: new Date().toISOString() }),
   });
   const claimed = claim.ok ? await claim.json() : [];
-  if (!claimed?.length) return "skipped";
+  if (!claimed?.length) return { result: "skipped" };
   const o = pre;
   const sid = shortId(o.id);
   const link = `${SITE_URL}/paraggelia/${o.id}`;
   const a = o.shipping_address || {};
 
   // Ειδοποίηση Telegram στον ιδιοκτήτη — ποτέ δεν μπλοκάρει τα emails.
+  let telegram = "";
   try {
     const pay =
       o.payment_provider === "stripe"
@@ -97,7 +98,7 @@ export async function notifyOrderCreated(orderId: string): Promise<"sent" | "ski
       const nPhotos = i.custom_design?.photos?.length ?? 0;
       return `▫️ ${i.quantity} × ${tgEsc(i.product_name_snapshot)} — ${money(i.line_total)}${fields ? `\n${fields}` : ""}${nPhotos ? `\n   📷 ${nPhotos} φωτογραφία/ες` : ""}`;
     });
-    await sendTelegram(
+    telegram = await sendTelegram(
       [
         `🛒 <b>Νέα παραγγελία #${sid}</b> — e-charaxis`,
         `💰 <b>${money(o.total)}</b> · ${pay}`,
@@ -117,7 +118,9 @@ export async function notifyOrderCreated(orderId: string): Promise<"sent" | "ski
         .filter((l) => l !== null)
         .join("\n")
     );
-  } catch {}
+  } catch (e) {
+    telegram = `exception: ${String((e as Error)?.message || e)}`;
+  }
 
   const bankBlock =
     o.payment_provider === "iris"
@@ -202,7 +205,7 @@ ${o.notes ? `<div style="${box}"><div style="${lab}">Σημειώσεις πελ
 </div></body></html>`,
     });
   }
-  return "sent";
+  return { result: "sent", telegram };
 }
 
 // Ο χρόνος παραγωγής που όρισες στο admin· αλλιώς ο προεπιλεγμένος του site.

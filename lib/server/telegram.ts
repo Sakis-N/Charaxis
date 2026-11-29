@@ -1,13 +1,15 @@
 // Αποστολή μηνύματος σε Telegram μέσω Bot API (χωρίς npm πακέτο).
 // Αν λείπει το TELEGRAM_BOT_TOKEN ή το TELEGRAM_CHAT_ID, η αποστολή παραλείπεται σιωπηλά.
 // Το TELEGRAM_CHAT_ID μπορεί να έχει πολλά ids χωρισμένα με κόμμα.
+// Επιστρέφει "ok" ή περιγραφή του σφάλματος (χωρίς ποτέ το token) για διάγνωση.
 export async function sendTelegram(html: string) {
-  const token = process.env.TELEGRAM_BOT_TOKEN;
+  const token = (process.env.TELEGRAM_BOT_TOKEN || "").trim().replace(/^bot/i, "");
   const chats = (process.env.TELEGRAM_CHAT_ID || "")
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean);
-  if (!token || chats.length === 0) return false;
+  if (!token || chats.length === 0)
+    return `not configured (token: ${token ? "yes" : "no"}, chat: ${chats.length ? "yes" : "no"})`;
   const thread = process.env.TELEGRAM_THREAD_ID ? Number(process.env.TELEGRAM_THREAD_ID) : undefined;
   const results = await Promise.all(
     chats.map(async (chat_id) => {
@@ -23,13 +25,15 @@ export async function sendTelegram(html: string) {
             ...(thread ? { message_thread_id: thread } : {}),
           }),
         });
-        return r.ok;
-      } catch {
-        return false;
+        if (r.ok) return "ok";
+        const j = await r.json().catch(() => ({}));
+        return `error ${r.status}: ${String(j?.description || "")}`;
+      } catch (e) {
+        return `fetch failed: ${String((e as Error)?.message || e)}`;
       }
     })
   );
-  return results.some(Boolean);
+  return results.join(" | ");
 }
 
 // Το Telegram HTML δέχεται μόνο &, <, > ως escape.
