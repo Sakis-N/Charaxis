@@ -15,6 +15,7 @@ import RecentlyViewed from "@/components/RecentlyViewed";
 import { minPrice, type Pricing } from "@/lib/pricing";
 import { SALE, salePercent, salePrice } from "@/lib/sale";
 import { SITE_URL } from "@/lib/site";
+import { absoluteUrl, singlePrice } from "@/lib/google";
 
 // Οι αλλαγές από το admin εμφανίζονται στο site μέσα σε ~1 λεπτό, χωρίς νέο deploy.
 export const revalidate = 60;
@@ -115,6 +116,8 @@ export default async function ProductPage({
   const pct = salePercent();
   const shownPrice = price != null ? salePrice(price, pct) : null;
 
+  const onePrice = pricing ? salePrice(singlePrice(pricing), pct) : shownPrice;
+
   const crumbs = [
     { name: "Αρχική", url: `${SITE_URL}/` },
     ...(category ? [{ name: category.name, url: `${SITE_URL}/kategories/${category.slug}` }] : []),
@@ -132,17 +135,17 @@ export default async function ProductPage({
               "@type": "Product",
               name: product.name,
               description: product.description || undefined,
-              image: images.length ? images : undefined,
-              sku: product.slug,
+              image: images.length ? images.map(absoluteUrl) : undefined,
+              sku: product.id,
               material: product.material || undefined,
               category: category?.name,
               brand: { "@type": "Brand", name: "Charaxis" },
-              offers: price
+              offers: onePrice
                 ? {
                     "@type": "Offer",
                     url,
                     priceCurrency: "EUR",
-                    price: (shownPrice ?? price).toFixed(2),
+                    price: onePrice.toFixed(2),
                     ...(pct > 0 ? { priceValidUntil: SALE.endsAt.slice(0, 10) } : {}),
                     availability: "https://schema.org/MadeToOrder",
                     itemCondition: "https://schema.org/NewCondition",

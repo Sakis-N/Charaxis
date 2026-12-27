@@ -5,6 +5,7 @@ import "./globals.css";
 import { CartProvider } from "@/lib/cart";
 import CartDrawer from "@/components/CartDrawer";
 import SearchOverlay from "@/components/SearchOverlay";
+import Christmas from "@/components/Christmas";
 import { SITE_URL } from "@/lib/site";
 
 // Manrope — τίτλοι, navigation, τιμές, κουμπιά: καθαρή, "μηχανική"
@@ -54,8 +55,7 @@ export default function RootLayout({
           <CartDrawer />
           <SearchOverlay />
         </CartProvider>
-        {/* Χριστουγεννιάτικο εφέ. Μετά τις γιορτές: σβήσε αυτή τη γραμμή. */}
-        <Script src="/christmas.js" strategy="afterInteractive" />
+        <Christmas />
         {/* Cloudflare Web Analytics — στατιστικά επισκεπτών χωρίς cookies */}
         <Script
           src="https://static.cloudflareinsights.com/beacon.min.js"
