@@ -1,6 +1,7 @@
 import { supabase } from "@/lib/supabase/client";
 import { freeShippingFrom } from "@/lib/freeShipping";
 import { absoluteUrl, singlePrice } from "@/lib/google";
+import { COUPLE_SLUGS, GOOGLE_TITLES } from "@/lib/googleTitles";
 import type { Pricing } from "@/lib/pricing";
 import { salePercent, salePrice } from "@/lib/sale";
 import { SITE_URL } from "@/lib/site";
@@ -59,7 +60,7 @@ export async function GET() {
     const description = (p.description || p.name).trim().slice(0, 4900);
     const lines = [
       `<g:id>${p.id}</g:id>`,
-      `<g:title>${esc(p.name.slice(0, 150))}</g:title>`,
+      `<g:title>${esc((GOOGLE_TITLES[p.slug] ?? p.name).slice(0, 150))}</g:title>`,
       `<g:description>${esc(description)}</g:description>`,
       `<g:link>${esc(`${SITE_URL}/proionta/${p.slug}`)}</g:link>`,
       `<g:image_link>${esc(absoluteUrl(images[0]))}</g:image_link>`,
@@ -71,6 +72,7 @@ export async function GET() {
       "<g:brand>Charaxis</g:brand>",
       "<g:identifier_exists>no</g:identifier_exists>",
       ...(category ? [`<g:product_type>${esc(category)}</g:product_type>`] : []),
+      ...(COUPLE_SLUGS.has(p.slug) ? ["<g:custom_label_0>zevgaria</g:custom_label_0>"] : []),
       ...(p.material ? [`<g:material>${esc(p.material)}</g:material>`] : []),
       ...(ship != null
         ? [
