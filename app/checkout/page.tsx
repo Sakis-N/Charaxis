@@ -9,6 +9,7 @@ import { supabase } from "@/lib/supabase/client";
 import { unitPrice, useCart } from "@/lib/cart";
 import { SALE, salePercent } from "@/lib/sale";
 import { saveOrder } from "@/lib/myOrders";
+import { rememberOrder } from "@/lib/ads";
 import FreeShippingBar, { useFreeShippingFrom } from "@/components/FreeShippingBar";
 
 const METHODS = [
@@ -210,6 +211,7 @@ export default function CheckoutPage() {
       return;
     }
     const orderId = (data as { order_id: string }).order_id;
+    rememberOrder(orderId);
     saveOrder({ id: orderId, at: new Date().toISOString(), total: Math.round(total * 100) / 100 });
 
     try {
