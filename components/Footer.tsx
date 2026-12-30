@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { BUSINESS } from "@/lib/business";
 import { getActiveCategories, type NavCategory } from "@/lib/categories";
+import { ADS_ID, COOKIE_SETTINGS_EVENT } from "@/lib/ads";
 
 const link = "text-paper/65 transition-colors duration-200 hover:text-paper";
 
@@ -85,6 +86,11 @@ export default function Footer() {
           <Link href="/faq" className={link}>Συχνές ερωτήσεις</Link>
           <Link href="/oroi-xrhshs" className={link}>Όροι χρήσης</Link>
           <Link href="/aporrito" className={link}>Πολιτική απορρήτου</Link>
+          {ADS_ID && (
+            <button type="button" onClick={() => window.dispatchEvent(new Event(COOKIE_SETTINGS_EVENT))} className={`${link} text-left`}>
+              Ρυθμίσεις cookies
+            </button>
+          )}
         </div>
 
         <div className="flex flex-col gap-3 text-[14px]">
