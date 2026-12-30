@@ -7,6 +7,7 @@ import Footer from "@/components/Footer";
 import { supabase } from "@/lib/supabase/client";
 import { BANK, IRIS, PRODUCTION_TIME } from "@/lib/business";
 import { saveOrder, shortCode } from "@/lib/myOrders";
+import { trackPurchase } from "@/lib/ads";
 
 type Order = {
   id: string;
@@ -77,7 +78,7 @@ function ShareLink({ id }: { id: string }) {
   const [url, setUrl] = useState("");
   const [canShare, setCanShare] = useState(false);
   useEffect(() => {
-    setUrl(window.location.href.split("?")[0]);
+    setUrl(`${window.location.origin}/paraggelia/${id}`);
     setCanShare(typeof navigator.share === "function");
   }, [id]);
   const text = `Η παραγγελία μου στο Charaxis (#${shortCode(id)}): ${url}`;
@@ -139,7 +140,10 @@ export default function OrderPage({ params }: { params: { id: string } }) {
       setOrder(o);
       setLoading(false);
       setUpdatedAt(new Date());
-      if (o) saveOrder({ id: o.id, at: new Date().toISOString(), total: Number(o.total) });
+      if (o) {
+        saveOrder({ id: o.id, at: new Date().toISOString(), total: Number(o.total) });
+        trackPurchase(o);
+      }
     }
     load();
     // Τα πρώτα λεπτά (π.χ. μετά από πληρωμή Stripe) ανανεώνουμε συχνά, μετά κάθε 30''

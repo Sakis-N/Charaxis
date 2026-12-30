@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { tierPrice, type Tiers } from "@/lib/pricing";
 import { salePrice } from "@/lib/sale";
+import { trackAddToCart } from "@/lib/ads";
 
 // Τιμή ανά τεμάχιο που πληρώνει ο πελάτης τώρα (με την τρέχουσα προσφορά, αν υπάρχει).
 // Το `price` στο καλάθι μένει η κανονική τιμή, ώστε μετά το τέλος της προσφοράς να επιστρέφει.
@@ -62,6 +63,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const add = useCallback((item: Omit<CartItem, "key">) => {
     const key = `${item.product_id}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
     setItems((prev) => [...prev, { ...item, key }]);
+    trackAddToCart(unitPrice(item) * item.quantity);
   }, []);
   const setQty = useCallback((key: string, qty: number) => {
     const q = Math.max(1, Math.min(5000, Math.floor(qty) || 1));
