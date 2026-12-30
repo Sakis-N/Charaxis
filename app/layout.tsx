@@ -6,6 +6,7 @@ import { CartProvider } from "@/lib/cart";
 import CartDrawer from "@/components/CartDrawer";
 import SearchOverlay from "@/components/SearchOverlay";
 import Christmas from "@/components/Christmas";
+import CookieConsent from "@/components/CookieConsent";
 import { SITE_URL } from "@/lib/site";
 
 // Manrope — τίτλοι, navigation, τιμές, κουμπιά: καθαρή, "μηχανική"
@@ -56,6 +57,7 @@ export default function RootLayout({
           <SearchOverlay />
         </CartProvider>
         <Christmas />
+        <CookieConsent />
         {/* Cloudflare Web Analytics — στατιστικά επισκεπτών χωρίς cookies */}
         <Script
           src="https://static.cloudflareinsights.com/beacon.min.js"
