@@ -78,7 +78,7 @@ function ShareLink({ id }: { id: string }) {
   const [url, setUrl] = useState("");
   const [canShare, setCanShare] = useState(false);
   useEffect(() => {
-    setUrl(window.location.href.split("?")[0]);
+    setUrl(`${window.location.origin}/paraggelia/${id}`);
     setCanShare(typeof navigator.share === "function");
   }, [id]);
   const text = `Η παραγγελία μου στο Charaxis (#${shortCode(id)}): ${url}`;
