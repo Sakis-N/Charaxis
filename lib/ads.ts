@@ -1,9 +1,9 @@
 // Μέτρηση διαφημίσεων Google Ads. Φορτώνει ΜΟΝΟ αν ο επισκέπτης πατήσει «Αποδοχή».
 // Με κενό ADS_ID δεν φορτώνει τίποτα και δεν εμφανίζεται μήνυμα για cookies.
-export const ADS_ID: string = "AW-1234567890";
+export const ADS_ID: string = "";
 const LABELS: Record<"purchase" | "add_to_cart", string> = {
-  purchase: "testPurchase",
-  add_to_cart: "testCart",
+  purchase: "",
+  add_to_cart: "",
 };
 
 const CONSENT_KEY = "charaxis_cookies_v1";
